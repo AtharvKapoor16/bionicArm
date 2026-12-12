@@ -8,6 +8,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, ConfusionMatrixDisplay
 from sklearn.preprocessing import StandardScaler
+from features import extract_features
 
 WINDOW = 10
 
@@ -26,18 +27,6 @@ labels_onehot = data[gesture_columns].values
 X_new = []
 y_new = []
 
-def extract_features(window):
-    features = []
-    for ch in range(window.shape[1]):
-        signal = window[:, ch]
-        mean = np.mean(signal)
-        std = np.std(signal)
-        rms = np.sqrt(np.mean(signal**2))
-        mav = np.mean(np.abs(signal))
-        wl = np.sum(np.abs(np.diff(signal)))
-        zc = np.sum(np.diff(np.sign(signal)) != 0)
-        features.extend([mean, std, rms, mav, wl, zc])
-    return features
 
 for i in range(0, len(sensor_data) - WINDOW, WINDOW):
     window = sensor_data[i:i+WINDOW]

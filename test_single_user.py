@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 import joblib
 from sklearn.metrics import accuracy_score, classification_report
+from features import extract_features
 
 WINDOW = 10
 data_folder = r"C:\Users\kapoo\src\bioarm\bioarm"
@@ -12,22 +13,6 @@ script_dir = os.path.dirname(__file__)
 model = joblib.load(os.path.join(script_dir, "emg_model.pkl"))
 scaler = joblib.load(os.path.join(script_dir, "emg_scaler.pkl"))
 
-def extract_features(window):
-    features = []
-
-    for ch in range(window.shape[1]):
-        signal = window[:, ch]
-
-        mean = np.mean(signal)
-        std = np.std(signal)
-        rms = np.sqrt(np.mean(signal**2))
-        mav = np.mean(np.abs(signal))
-        wl = np.sum(np.abs(np.diff(signal)))
-        zc = np.sum(np.diff(np.sign(signal)) != 0)
-
-        features.extend([mean, std, rms, mav, wl, zc])
-
-    return features
 
 X_all = []
 y_all = []

@@ -2,22 +2,17 @@ import joblib
 import pandas as pd
 import os
 
-# =========================
-# LOAD MODEL
-# =========================
+# load model
 script_dir = os.path.dirname(__file__)
 model_path = os.path.join(script_dir, "emg_model.pkl")
 
 model = joblib.load(model_path)
 
-print("Model loaded successfully.")
 print(f"Model expects {model.n_features_in_} values.\n")
 
 feature_names = model.feature_names_in_
 
-# =========================
-# INPUT LOOP
-# =========================
+# input loop
 while True:
     user_input = input("Enter 4 sensor values (ex: 51,99,25,50) or type 'exit': ")
 
@@ -36,7 +31,6 @@ while True:
         print("Invalid input. Enter numbers only.\n")
         continue
 
-    # Create DataFrame with correct column names
     input_df = pd.DataFrame([values], columns=feature_names)
 
     prediction = model.predict(input_df)[0]

@@ -2,6 +2,7 @@ import serial
 import numpy as np
 import joblib
 from collections import deque
+from features import extract_features
 
 PORT = "COM5"
 BAUD = 115200
@@ -15,28 +16,6 @@ model = joblib.load("subject_model.pkl")
 scaler = joblib.load("subject_scaler.pkl")
 encoder = joblib.load("subject_encoder.pkl")
 
-def extract_features(window):
-
-    window = window - np.mean(window, axis=0)
-    features = []
-
-    for ch in range(window.shape[1]):
-        signal = window[:, ch]
-
-        mean = np.mean(signal)
-        std = np.std(signal)
-        rms = np.sqrt(np.mean(signal**2))
-        mav = np.mean(np.abs(signal))
-        wl = np.sum(np.abs(np.diff(signal)))
-        zc = np.sum(np.diff(np.sign(signal)) != 0)
-
-        features.extend([mean, std, rms, mav, wl, zc])
-
-    energy = np.mean(np.abs(window), axis=0)
-    ratio = energy / (np.sum(energy) + 1e-8)
-    features.extend(ratio)
-
-    return features
 
 ser = serial.Serial(PORT, BAUD)
 
@@ -59,7 +38,7 @@ while True:
         if len(buffer) >= WINDOW:
 
             window = np.array(buffer[-WINDOW:])
-            features = extract_features(window)
+            features = extract_features(window, centered=True)
             features_scaled = scaler.transform([features])
 
             probs = model.predict_proba(features_scaled)[0]

@@ -4,6 +4,7 @@ import pandas as pd
 import joblib
 from collections import deque, Counter
 from sklearn.metrics import accuracy_score, classification_report
+from features import extract_features
 
 WINDOW = 10
 SMOOTHING_WINDOW = 5
@@ -15,21 +16,6 @@ model = joblib.load(os.path.join(script_dir, "emg_model.pkl"))
 scaler = joblib.load(os.path.join(script_dir, "emg_scaler.pkl"))
 label_encoder = joblib.load(os.path.join(script_dir, "emg_label_encoder.pkl"))
 
-def extract_features(window):
-    features = []
-    for ch in range(window.shape[1]):
-        signal = window[:, ch]
-
-        mean = np.mean(signal)
-        std = np.std(signal)
-        rms = np.sqrt(np.mean(signal**2))
-        mav = np.mean(np.abs(signal))
-        wl = np.sum(np.abs(np.diff(signal)))
-        zc = np.sum(np.diff(np.sign(signal)) != 0)
-
-        features.extend([mean, std, rms, mav, wl, zc])
-
-    return features
 
 X_all = []
 y_all = []
@@ -76,9 +62,7 @@ X_test_scaled = scaler.transform(X_test)
 y_pred_encoded = model.predict(X_test_scaled)
 y_pred_raw = label_encoder.inverse_transform(y_pred_encoded)
 
-# ----------------------------
-# TEMPORAL SMOOTHING
-# ----------------------------
+# temporal smoothing
 buffer = deque(maxlen=SMOOTHING_WINDOW)
 y_pred_smoothed = []
 
@@ -87,9 +71,7 @@ for pred in y_pred_raw:
     most_common = Counter(buffer).most_common(1)[0][0]
     y_pred_smoothed.append(most_common)
 
-# ----------------------------
-# Evaluate Smoothed
-# ----------------------------
+# evaluate smoothed
 print("\nPapa Accuracy AFTER Smoothing:",
       accuracy_score(y_all, y_pred_smoothed))
 print(classification_report(y_all, y_pred_smoothed))

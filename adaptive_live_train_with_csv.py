@@ -8,6 +8,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import StandardScaler, LabelEncoder
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score
+from features import extract_features
 
 PORT = "COM3"
 BAUD = 115200
@@ -21,28 +22,6 @@ BASE_DIR = os.path.dirname(__file__)
 RAW_FILE = os.path.join(BASE_DIR, "raw_emg_data.csv")
 FEATURE_FILE = os.path.join(BASE_DIR, "feature_data.csv")
 
-def extract_features(window):
-
-    window = window - np.mean(window, axis=0)
-    features = []
-
-    for ch in range(window.shape[1]):
-        signal = window[:, ch]
-
-        mean = np.mean(signal)
-        std = np.std(signal)
-        rms = np.sqrt(np.mean(signal**2))
-        mav = np.mean(np.abs(signal))
-        wl = np.sum(np.abs(np.diff(signal)))
-        zc = np.sum(np.diff(np.sign(signal)) != 0)
-
-        features.extend([mean, std, rms, mav, wl, zc])
-
-    energy = np.mean(np.abs(window), axis=0)
-    ratio = energy / (np.sum(energy) + 1e-8)
-    features.extend(ratio)
-
-    return features
 
 ser = serial.Serial(PORT, BAUD)
 time.sleep(2)
@@ -79,7 +58,7 @@ for gesture in GESTURES:
 
     for i in range(0, len(buffer) - WINDOW):
         window = buffer[i:i+WINDOW]
-        features = extract_features(window)
+        features = extract_features(window, centered=True)
 
         X.append(features)
         y.append(gesture)
@@ -87,13 +66,13 @@ for gesture in GESTURES:
 
     print(f"{gesture} collected.")
 
-# ===== SAVE RAW CSV =====
+# save raw csv
 with open(RAW_FILE, "w", newline="") as f:
     writer = csv.writer(f)
     writer.writerow(["Gesture", "S1", "S2", "S3", "S4"])
     writer.writerows(raw_rows)
 
-# ===== SAVE FEATURE CSV =====
+# save feature csv
 header = ["Gesture"]
 for ch in range(1, 5):
     header += [
@@ -113,7 +92,7 @@ with open(FEATURE_FILE, "w", newline="") as f:
 
 print("CSV files saved.")
 
-# ===== TRAIN MODEL =====
+# train model
 X = np.array(X)
 y = np.array(y)
 

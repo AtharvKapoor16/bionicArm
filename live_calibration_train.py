@@ -4,39 +4,17 @@ import joblib
 import time
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import StandardScaler, LabelEncoder
+from features import extract_features
 
-# ======================
-# SETTINGS
-# ======================
-PORT = "COM5"     # change to your Arduino port
+# settings
+PORT = "COM5"
 BAUD = 9600
 
 WINDOW = 10
-RECORD_SECONDS = 6   # record per gesture
+RECORD_SECONDS = 6
 GESTURES = ["Open", "Close"]
 
-# ======================
-# FEATURE EXTRACTION
-# ======================
-def extract_features(window):
-    features = []
-    for ch in range(window.shape[1]):
-        signal = window[:, ch]
-
-        mean = np.mean(signal)
-        std = np.std(signal)
-        rms = np.sqrt(np.mean(signal**2))
-        mav = np.mean(np.abs(signal))
-        wl = np.sum(np.abs(np.diff(signal)))
-        zc = np.sum(np.diff(np.sign(signal)) != 0)
-
-        features.extend([mean, std, rms, mav, wl, zc])
-
-    return features
-
-# ======================
-# START SERIAL
-# ======================
+# start serial
 ser = serial.Serial(PORT, BAUD)
 time.sleep(2)
 
@@ -45,11 +23,9 @@ y = []
 
 print("=== LIVE SUBJECT CALIBRATION (Open vs Close) ===")
 
-# ======================
-# RECORD DATA
-# ======================
+# record data
 for gesture in GESTURES:
-    input(f"\nGet ready to perform {gesture}. Press Enter to start recording...")
+    input(f"\nPerform {gesture}. Press Enter...")
     print(f"Recording {gesture} for {RECORD_SECONDS} seconds...")
 
     start_time = time.time()
@@ -75,7 +51,6 @@ for gesture in GESTURES:
 
     raw_buffer = np.array(raw_buffer)
 
-    # Convert raw signal into windows
     for i in range(0, len(raw_buffer) - WINDOW, WINDOW):
         window = raw_buffer[i:i+WINDOW]
         features = extract_features(window)
@@ -85,9 +60,7 @@ for gesture in GESTURES:
 
     print(f"{gesture} data collected.")
 
-# ======================
-# TRAIN MODEL
-# ======================
+# train model
 print("\nTraining subject-specific model...")
 
 scaler = StandardScaler()
@@ -105,15 +78,9 @@ model = RandomForestClassifier(
 
 model.fit(X_scaled, y_encoded)
 
-# ======================
-# SAVE MODEL
-# ======================
+# save model
 joblib.dump(model, "subject_model.pkl")
 joblib.dump(scaler, "subject_scaler.pkl")
-joblib.dump(label_encoder, "subject_label_encoder.pkl")
+joblib.dump(label_encoder, "subject_encoder.pkl")
 
-print("\nModel trained successfully.")
-print("Files saved:")
-print(" - subject_model.pkl")
-print(" - subject_scaler.pkl")
-print(" - subject_label_encoder.pkl")
+print("Model saved.")

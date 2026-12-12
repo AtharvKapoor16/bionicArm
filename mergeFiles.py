@@ -1,22 +1,16 @@
 import os
 import pandas as pd
 
-# =========================
-# FOLDERS
-# =========================
+# folders
 
-# Folder containing your original raw CSV files (IntelliJ folder)
+# raw csvs from the arduino
 data_folder = r"C:\Users\kapoo\src\bioarm\bioarm"
 
-# Folder where this Python script lives (PyCharm project)
 script_dir = os.path.dirname(__file__)
 
-# Output file saved next to this script
 output_file = os.path.join(script_dir, "merged_data.csv")
 
-# =========================
-# SETTINGS
-# =========================
+# settings
 
 actions = [
     "Fist", "IndexClose", "IndexOpen",
@@ -40,14 +34,13 @@ for file in sorted(os.listdir(data_folder)):
 
         print(f"Processing: {file}")
 
-        # Extract action name from filename
+        # filename is person + gesture, e.g. MummaFist.csv
         action_name = file_name
         for prefix in prefixes:
             if file_name.startswith(prefix):
                 action_name = file_name[len(prefix):]
                 break
 
-        # Read file line-by-line (like Java did)
         with open(file_path, "r", encoding="latin1") as f:
             for line in f:
                 line = line.strip()
@@ -74,7 +67,7 @@ for file in sorted(os.listdir(data_folder)):
 
                     row = [s1, s2, s3, s4]
 
-                    # Add one-hot encoding
+                    # one-hot label
                     for act in actions:
                         row.append(1 if act.lower() == action_name.lower() else 0)
 
@@ -83,15 +76,13 @@ for file in sorted(os.listdir(data_folder)):
                 except:
                     continue
 
-# Create DataFrame
 merged_df = pd.DataFrame(
     merged_rows,
     columns=["Sensor1", "Sensor2", "Sensor3", "Sensor4"] + actions
 )
 
-# Save merged file in PyCharm project folder
 merged_df.to_csv(output_file, index=False)
 
-print("\n✅ All CSVs merged successfully.")
+print("\nDone merging.")
 print(f"Total rows: {len(merged_df)}")
 print(f"Saved to: {output_file}")
